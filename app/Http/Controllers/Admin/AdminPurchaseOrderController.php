@@ -16,25 +16,24 @@ class AdminPurchaseOrderController extends Controller
 {
     public function index(Request $request)
     {
-        $orders = PurchaseOrder::with(['supplier', 'orderedBy'])
-            ->when($request->search, fn ($q) =>
-                $q->where('order_number', 'like', "%{$request->search}%")
-                  ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', "%{$request->search}%"))
-            )
-            ->when($request->status, fn ($q) => $q->where('status', $request->status))
-            ->latest('ordered_at')
-            ->paginate(15)
-            ->withQueryString();
+        $orders = PurchaseOrder::with('supplier')
+            ->when($request->search, fn ($q, $s) => $q->where(fn ($w) => $w
+                ->where('order_number', 'like', "%{$s}%")
+                ->orWhereHas('supplier', fn ($x) => $x->where('name', 'like', "%{$s}%"))))
+            ->when($request->status, fn ($q, $s) => $q->where('status', $s))
+            ->latest('ordered_at')->paginate(15)->withQueryString();
 
-        return view('admin.purchase-orders.index', compact('orders'));
+        return \Inertia\Inertia::render('Admin/PurchaseOrders/Index', [
+            'orders' => $orders, 'filters' => $request->only('search', 'status'),
+        ]);
     }
 
     public function create()
     {
-        $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
-        $items     = InventoryItem::where('is_active', true)->orderBy('name')->get();
-
-        return view('admin.purchase-orders.create', compact('suppliers', 'items'));
+        return \Inertia\Inertia::render('Admin/PurchaseOrders/Form', [
+            'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(),
+            'items' => InventoryItem::where('is_active', true)->where('type', '!=', 'service')->orderBy('name')->get(),
+        ]);
     }
 
     public function store(Request $request)
@@ -82,22 +81,21 @@ class AdminPurchaseOrderController extends Controller
 
     public function show(PurchaseOrder $purchaseOrder)
     {
-        $purchaseOrder->load(['supplier', 'orderedBy', 'items.inventoryItem']);
-
-        return view('admin.purchase-orders.show', compact('purchaseOrder'));
+        return \Inertia\Inertia::render('Admin/PurchaseOrders/Show', [
+            'order' => $purchaseOrder->load(['supplier', 'items.inventoryItem']),
+        ]);
     }
 
     public function edit(PurchaseOrder $purchaseOrder)
     {
-        if ($purchaseOrder->status === PurchaseOrder::STATUS_RECEIVED) {
-            return back()->with('error', 'Cannot edit a completed purchase order.');
+        if (in_array($purchaseOrder->status, ['received', 'cancelled'])) {
+            return back()->with('error', 'This order can no longer be edited.');
         }
 
-        $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
-        $items     = InventoryItem::where('is_active', true)->orderBy('name')->get();
-        $purchaseOrder->load('items');
-
-        return view('admin.purchase-orders.edit', compact('purchaseOrder', 'suppliers', 'items'));
+        return \Inertia\Inertia::render('Admin/PurchaseOrders/Form', [
+            'order' => $purchaseOrder,
+            'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(),
+        ]);
     }
 
     public function update(Request $request, PurchaseOrder $purchaseOrder)
@@ -186,7 +184,7 @@ class AdminPurchaseOrderController extends Controller
     private function generateOrderNumber(): string
     {
         $date     = now()->format('Ymd');
-        $sequence = PurchaseOrder::whereDate('ordered_at', today())->count() + 1;
+        $sequence = PurchaseOrder::where('order_number', 'like', "PO-{$date}-%")->count() + 1;
 
         return 'PO-' . $date . '-' . str_pad($sequence, 4, '0', STR_PAD_LEFT);
     }

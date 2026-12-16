@@ -3,12 +3,12 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\AdminPosController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\InventoryController;
-use App\Http\Controllers\Admin\SupplierController;
-use App\Http\Controllers\Admin\PurchaseOrderController;
-use App\Http\Controllers\Admin\ReportController;
-use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AdminInventoryController;
+use App\Http\Controllers\Admin\AdminSupplierController;
+use App\Http\Controllers\Admin\AdminPurchaseOrderController;
+use App\Http\Controllers\Admin\AdminReportController;
+use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Vet\MedicalRecordController;
 use App\Http\Controllers\Vet\DiagnosisController;
 use App\Http\Controllers\Vet\PrescriptionController;
@@ -66,26 +66,27 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
 
-        Route::get('/', function () {
-            return view('admin.dashboard');})->name('dashboard');
-            
+        Route::get('/', [\App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('dashboard');
+
         // User management
-        Route::resource('users', \App\Http\Controllers\Admin\AdminUserController::class);
+        Route::resource('users', AdminUserController::class)->except('show');
 
         // Inventory & suppliers
-        Route::resource('inventory', \App\Http\Controllers\Admin\InventoryController::class);
-        Route::resource('suppliers', \App\Http\Controllers\Admin\SupplierController::class);
-        Route::resource('purchase-orders', \App\Http\Controllers\Admin\PurchaseOrderController::class);
+        Route::resource('inventory', AdminInventoryController::class);
+        Route::post('inventory/{inventory}/adjust', [AdminInventoryController::class, 'adjust'])->name('inventory.adjust');
+        Route::resource('suppliers', AdminSupplierController::class)->except('show');
+        Route::resource('purchase-orders', AdminPurchaseOrderController::class);
+        Route::post('purchase-orders/{purchaseOrder}/receive', [AdminPurchaseOrderController::class, 'receive'])->name('purchase-orders.receive');
 
         // Reports
         Route::prefix('reports')->name('reports.')->group(function () {
-            Route::get('/financial', [\App\Http\Controllers\Admin\ReportController::class, 'financial'])->name('financial');
-            Route::get('/appointments', [\App\Http\Controllers\Admin\ReportController::class, 'appointments'])->name('appointments');
-            Route::get('/inventory', [\App\Http\Controllers\Admin\ReportController::class, 'inventory'])->name('inventory');
+            Route::get('/financial', [AdminReportController::class, 'financial'])->name('financial');
+            Route::get('/appointments', [AdminReportController::class, 'appointments'])->name('appointments');
+            Route::get('/inventory', [AdminReportController::class, 'inventory'])->name('inventory');
         });
 
         // Audit logs
-        Route::get('/audit-logs', [\App\Http\Controllers\Admin\AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit-logs.index');
     });
 
 /*
@@ -137,5 +138,4 @@ Route::middleware(['auth', 'role:admin,receptionist,assistant'])
         Route::get('messages/{client}', [\App\Http\Controllers\Clinic\MessageController::class, 'show'])->name('messages.show');
         Route::post('messages/{client}', [\App\Http\Controllers\Clinic\MessageController::class, 'send'])->name('messages.send');
     });
-
 require __DIR__ . '/auth.php';

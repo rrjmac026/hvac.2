@@ -11,62 +11,27 @@ use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
 {
-    /**
-     * Display the login view.
-     */
-    public function create(): View
+    public function create()
     {
-        return view('auth.login');
+        return \Inertia\Inertia::render('Auth/Login', ['status' => session('status')]);
     }
 
-    /**
-     * Handle an incoming authentication request.
-     */
     public function store(LoginRequest $request)
     {
         $request->authenticate();
-
         $request->session()->regenerate();
 
-        $user = Auth::user();
+        $route = Auth::user()->role === 'admin' ? 'admin.dashboard' : 'dashboard';
 
-        // ── Log successful login ───────────────────────────────
-        // ActivityLog::record(
-        //     event: 'login',
-        //     user:  $user,
-        //     ip:    $request->ip(),
-        //     ua:    $request->userAgent() ?? ''
-        // );
-
-        if ($user->role === 'admin') {
-            return redirect()->route('admin.dashboard');
-        }
-
-        if ($user->role === 'vet') {
-            return redirect()->route('vet.dashboard');
-        }
-        if ($user->role === 'receptionist') {
-            return redirect()->route('receptionist.dashboard');
-        }
-        if ($user->role === 'staff') {
-            return redirect()->route('staff.dashboard');
-        }
-        
-
-        return redirect()->route('dashboard');
+        return \Inertia\Inertia::location(route($route));
     }
 
-    /**
-     * Destroy an authenticated session.
-     */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request)
     {
         Auth::guard('web')->logout();
-
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return \Inertia\Inertia::location('/');
     }
 }

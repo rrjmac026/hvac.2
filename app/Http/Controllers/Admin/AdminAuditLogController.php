@@ -25,7 +25,12 @@ class AdminAuditLogController extends Controller
 
         $actions = ['created', 'updated', 'deleted', 'viewed', 'login', 'logout'];
 
-        return view('admin.audit-logs.index', compact('logs', 'staff', 'actions'));
+        return \Inertia\Inertia::render('Admin/AuditLogs', [
+            'logs' => $logs,
+            'staff' => $staff,
+            'actions' => $actions,
+            'filters' => $request->only('user_id', 'action', 'from', 'to'),
+        ]);
     }
 
     public function show(AuditLog $auditLog)

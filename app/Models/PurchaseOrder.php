@@ -26,8 +26,8 @@ class PurchaseOrder extends Model
     ];
 
     protected $casts = [
-        'ordered_at'  => 'date',
-        'received_at' => 'date',
+        'ordered_at'  => 'date:Y-m-d',
+        'received_at' => 'date:Y-m-d',
         'total_cost'  => 'decimal:2',
     ];
 

@@ -14,23 +14,21 @@ class AdminUserController extends Controller
     public function index(Request $request)
     {
         $users = User::query()
-            ->when($request->search, fn ($q) =>
-                $q->where('first_name', 'like', "%{$request->search}%")
-                  ->orWhere('last_name', 'like', "%{$request->search}%")
-                  ->orWhere('email', 'like', "%{$request->search}%")
-            )
-            ->when($request->role, fn ($q) => $q->where('role', $request->role))
-            ->when($request->status, fn ($q) => $q->where('is_active', $request->status === 'active'))
-            ->orderBy('last_name')
-            ->paginate(15)
-            ->withQueryString();
+            ->when($request->search, fn ($q, $s) => $q->where(fn ($w) => $w
+                ->where('first_name', 'like', "%{$s}%")
+                ->orWhere('last_name', 'like', "%{$s}%")
+                ->orWhere('email', 'like', "%{$s}%")))
+            ->when($request->status, fn ($q, $s) => $q->where('is_active', $s === 'active'))
+            ->orderBy('last_name')->paginate(15)->withQueryString();
 
-        return view('admin.users.index', compact('users'));
+        return \Inertia\Inertia::render('Admin/Users/Index', [
+            'users' => $users, 'filters' => $request->only('search', 'status'),
+        ]);
     }
 
     public function create()
     {
-        return view('admin.users.create');
+        return \Inertia\Inertia::render('Admin/Users/Form');
     }
 
     public function store(Request $request)
@@ -72,7 +70,7 @@ class AdminUserController extends Controller
 
     public function edit(User $user)
     {
-        return view('admin.users.edit', compact('user'));
+        return \Inertia\Inertia::render('Admin/Users/Form', ['user' => $user]);
     }
 
     public function update(Request $request, User $user)

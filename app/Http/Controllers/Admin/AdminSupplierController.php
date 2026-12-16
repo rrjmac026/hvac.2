@@ -11,22 +11,21 @@ class AdminSupplierController extends Controller
     public function index(Request $request)
     {
         $suppliers = Supplier::withCount('inventoryItems')
-            ->when($request->search, fn ($q) =>
-                $q->where('name', 'like', "%{$request->search}%")
-                  ->orWhere('contact_person', 'like', "%{$request->search}%")
-                  ->orWhere('email', 'like', "%{$request->search}%")
-            )
-            ->when($request->status, fn ($q) => $q->where('is_active', $request->status === 'active'))
-            ->orderBy('name')
-            ->paginate(15)
-            ->withQueryString();
+            ->when($request->search, fn ($q, $s) => $q->where(fn ($w) => $w
+                ->where('name', 'like', "%{$s}%")
+                ->orWhere('contact_person', 'like', "%{$s}%")
+                ->orWhere('email', 'like', "%{$s}%")))
+            ->when($request->status, fn ($q, $s) => $q->where('is_active', $s === 'active'))
+            ->orderBy('name')->paginate(15)->withQueryString();
 
-        return view('admin.suppliers.index', compact('suppliers'));
+        return \Inertia\Inertia::render('Admin/Suppliers/Index', [
+            'suppliers' => $suppliers, 'filters' => $request->only('search', 'status'),
+        ]);
     }
 
     public function create()
     {
-        return view('admin.suppliers.create');
+        return \Inertia\Inertia::render('Admin/Suppliers/Form');
     }
 
     public function store(Request $request)
@@ -54,9 +53,9 @@ class AdminSupplierController extends Controller
         return view('admin.suppliers.show', compact('supplier'));
     }
 
-    public function edit(Supplier $supplier)
+   public function edit(Supplier $supplier)
     {
-        return view('admin.suppliers.edit', compact('supplier'));
+        return \Inertia\Inertia::render('Admin/Suppliers/Form', ['supplier' => $supplier]);
     }
 
     public function update(Request $request, Supplier $supplier)

@@ -11,28 +11,25 @@ use Illuminate\Validation\Rule;
 
 class AdminInventoryController extends Controller
 {
-    public function index(Request $request)
+   public function index(Request $request)
     {
         $items = InventoryItem::with('supplier')
-            ->when($request->search, fn ($q) =>
-                $q->where('name', 'like', "%{$request->search}%")
-                  ->orWhere('sku', 'like', "%{$request->search}%")
-            )
-            ->when($request->type, fn ($q) => $q->where('type', $request->type))
-            ->when($request->low_stock, fn ($q) => $q->whereColumn('stock_quantity', '<=', 'reorder_threshold'))
-            ->when($request->status, fn ($q) => $q->where('is_active', $request->status === 'active'))
-            ->orderBy('name')
-            ->paginate(20)
-            ->withQueryString();
+            ->when($request->search, fn ($q, $s) => $q->where(fn ($w) => $w
+                ->where('name', 'like', "%{$s}%")
+                ->orWhere('sku', 'like', "%{$s}%")))
+            ->when($request->status, fn ($q, $s) => $q->where('is_active', $s === 'active'))
+            ->orderBy('name')->paginate(20)->withQueryString();
 
-        return view('admin.inventory.index', compact('items'));
+        return \Inertia\Inertia::render('Admin/Inventory/Index', [
+            'items' => $items, 'filters' => $request->only('search', 'status'),
+        ]);
     }
 
     public function create()
     {
-        $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
-
-        return view('admin.inventory.create', compact('suppliers'));
+        return \Inertia\Inertia::render('Admin/Inventory/Form', [
+            'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(),
+        ]);
     }
 
     public function store(Request $request)
@@ -77,21 +74,19 @@ class AdminInventoryController extends Controller
 
     public function show(InventoryItem $inventory)
     {
-        $inventory->load('supplier');
-
-        $movements = StockMovement::where('inventory_item_id', $inventory->id)
-            ->with('performedBy')
-            ->latest()
-            ->paginate(15);
-
-        return view('admin.inventory.show', compact('inventory', 'movements'));
+        return \Inertia\Inertia::render('Admin/Inventory/Show', [
+            'item' => $inventory,
+            'movements' => StockMovement::where('inventory_item_id', $inventory->id)
+                ->with('performedBy')->latest()->paginate(15),
+        ]);
     }
 
     public function edit(InventoryItem $inventory)
     {
-        $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
-
-        return view('admin.inventory.edit', compact('inventory', 'suppliers'));
+        return \Inertia\Inertia::render('Admin/Inventory/Form', [
+            'item' => $inventory,
+            'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(),
+        ]);
     }
 
     public function update(Request $request, InventoryItem $inventory)

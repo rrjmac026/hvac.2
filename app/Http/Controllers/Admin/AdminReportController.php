@@ -13,139 +13,94 @@ use Illuminate\Http\Request;
 
 class AdminReportController extends Controller
 {
-    /**
-     * Financial report — revenue, payments, and expenses summary.
-     */
+    private function range(Request $request): array
+    {
+        return [
+            ($request->date('from') ?? now()->startOfMonth())->startOfDay(),
+            ($request->date('to') ?? now()->endOfMonth())->endOfDay(),
+        ];
+    }
+
     public function financial(Request $request)
     {
-        $from = $request->date('from', 'Y-m-d') ?? now()->startOfMonth();
-        $to   = $request->date('to', 'Y-m-d')   ?? now()->endOfMonth();
+        [$from, $to] = $this->range($request);
+        $valid = fn ($q) => $q->whereBetween('issued_at', [$from, $to])
+            ->whereNotIn('status', [Invoice::STATUS_DRAFT, Invoice::STATUS_CANCELLED]);
+        $invoices = Invoice::where($valid)->get();
 
-        $invoices = Invoice::with(['client', 'payments'])
-            ->whereBetween('issued_at', [$from, $to])
-            ->whereNotIn('status', [Invoice::STATUS_DRAFT, Invoice::STATUS_CANCELLED])
-            ->orderBy('issued_at')
-            ->get();
-
-        $summary = [
-            'gross_sales'     => $invoices->sum('total'),
-            'total_collected' => $invoices->sum('amount_paid'),
-            'total_balance'   => $invoices->sum(fn ($i) => $i->total - $i->amount_paid),
-            'total_discount'  => $invoices->sum('discount'),
-            'invoice_count'   => $invoices->count(),
-        ];
-
-        // Revenue by payment method
-        $byPaymentMethod = Payment::whereBetween('paid_at', [$from, $to])
-            ->selectRaw('payment_method, SUM(amount) as total, COUNT(*) as count')
-            ->groupBy('payment_method')
-            ->get();
-
-        // Daily revenue chart data
-        $dailyRevenue = Invoice::whereBetween('issued_at', [$from, $to])
-            ->whereNotIn('status', [Invoice::STATUS_DRAFT, Invoice::STATUS_CANCELLED])
-            ->selectRaw('DATE(issued_at) as date, SUM(total) as revenue, COUNT(*) as transactions')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-
-        // Top selling items
-        $topItems = InvoiceItem::whereHas('invoice', fn ($q) =>
-                $q->whereBetween('issued_at', [$from, $to])
-                  ->whereNotIn('status', [Invoice::STATUS_CANCELLED])
-            )
-            ->selectRaw('description, SUM(quantity) as total_qty, SUM(subtotal) as total_sales')
-            ->groupBy('description')
-            ->orderByDesc('total_sales')
-            ->limit(10)
-            ->get();
-
-        return view('admin.reports.financial', compact(
-            'invoices', 'summary', 'byPaymentMethod', 'dailyRevenue', 'topItems', 'from', 'to'
-        ));
+        return \Inertia\Inertia::render('Admin/Reports/Financial', [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'summary' => [
+                'gross_sales' => $invoices->sum('total'),
+                'total_collected' => $invoices->sum('amount_paid'),
+                'total_balance' => $invoices->sum(fn ($i) => $i->total - $i->amount_paid),
+                'total_discount' => $invoices->sum('discount'),
+                'invoice_count' => $invoices->count(),
+            ],
+            'byPaymentMethod' => Payment::whereBetween('paid_at', [$from, $to])
+                ->whereHas('invoice', fn ($q) => $q->where('status', '!=', Invoice::STATUS_CANCELLED))
+                ->selectRaw('payment_method, SUM(amount) as total, COUNT(*) as count')
+                ->groupBy('payment_method')->get(),
+            'dailyRevenue' => Invoice::where($valid)
+                ->selectRaw('DATE(issued_at) as date, SUM(total) as revenue, COUNT(*) as transactions')
+                ->groupBy('date')->orderBy('date')->get(),
+            'topItems' => InvoiceItem::whereHas('invoice', $valid)
+                ->selectRaw('description, SUM(quantity) as total_qty, SUM(subtotal) as total_sales')
+                ->groupBy('description')->orderByDesc('total_sales')->limit(10)->get(),
+        ]);
     }
 
-    /**
-     * Appointment report — trends, completion rates, no-shows.
-     */
     public function appointments(Request $request)
     {
-        $from = $request->date('from') ?? now()->startOfMonth();
-        $to   = $request->date('to')   ?? now()->endOfMonth();
+        [$from, $to] = $this->range($request);
+        $list = Appointment::with(['client', 'pet', 'assignedUser'])
+            ->whereBetween('scheduled_at', [$from, $to])->orderBy('scheduled_at')->get();
+        $hour = fn ($a) => \Carbon\Carbon::parse($a->scheduled_at)->format('H:00');
 
-        $appointments = Appointment::with(['client', 'pet', 'assignedUser'])
-            ->whereBetween('scheduled_at', [$from, $to])
-            ->orderBy('scheduled_at')
-            ->get();
-
-        $summary = [
-            'total'     => $appointments->count(),
-            'completed' => $appointments->where('status', Appointment::STATUS_COMPLETED)->count(),
-            'cancelled' => $appointments->where('status', Appointment::STATUS_CANCELLED)->count(),
-            'no_show'   => $appointments->where('status', Appointment::STATUS_NO_SHOW)->count(),
-            'pending'   => $appointments->where('status', Appointment::STATUS_PENDING)->count(),
-        ];
-
-        // Appointments per day
-        $daily = Appointment::whereBetween('scheduled_at', [$from, $to])
-            ->selectRaw('DATE(scheduled_at) as date, COUNT(*) as count, status')
-            ->groupBy('date', 'status')
-            ->orderBy('date')
-            ->get();
-
-        // Busiest hours
-        $byHour = Appointment::whereBetween('scheduled_at', [$from, $to])
-            ->selectRaw('HOUR(scheduled_at) as hour, COUNT(*) as count')
-            ->groupBy('hour')
-            ->orderBy('hour')
-            ->get();
-
-        return view('admin.reports.appointments', compact(
-            'appointments', 'summary', 'daily', 'byHour', 'from', 'to'
-        ));
+        return \Inertia\Inertia::render('Admin/Reports/Appointments', [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'summary' => [
+                'total' => $list->count(),
+                'completed' => $list->where('status', Appointment::STATUS_COMPLETED)->count(),
+                'cancelled' => $list->where('status', Appointment::STATUS_CANCELLED)->count(),
+                'no_show' => $list->where('status', Appointment::STATUS_NO_SHOW)->count(),
+                'pending' => $list->where('status', Appointment::STATUS_PENDING)->count(),
+            ],
+            'byHour' => $list->groupBy($hour)->sortKeys()
+                ->map(fn ($group, $h) => ['hour' => $h, 'count' => $group->count()])->values(),
+            'appointments' => $list->map(fn ($a) => [
+                'schedule' => \Carbon\Carbon::parse($a->scheduled_at)->format('M d, Y g:i A'),
+                'pet' => $a->pet?->name,
+                'client' => trim("{$a->client?->first_name} {$a->client?->last_name}"),
+                'staff' => $a->assignedUser?->full_name,
+                'status' => $a->status,
+            ]),
+        ]);
     }
 
-    /**
-     * Inventory report — stock levels, movements, low stock, expiring items.
-     */
     public function inventory(Request $request)
     {
-        $from = $request->date('from') ?? now()->startOfMonth();
-        $to   = $request->date('to')   ?? now()->endOfMonth();
+        [$from, $to] = $this->range($request);
+        $items = fn () => \App\Models\InventoryItem::where('is_active', true);
+        $movement = \App\Models\StockMovement::class;
 
-        // Low stock items
-        $lowStock = \App\Models\InventoryItem::with('supplier')
-            ->where('is_active', true)
-            ->whereColumn('stock_quantity', '<=', 'reorder_threshold')
-            ->orderBy('stock_quantity')
-            ->get();
-
-        // Expiring items (within 90 days)
-        $expiring = \App\Models\InventoryItem::where('is_active', true)
-            ->whereNotNull('expiry_date')
-            ->whereDate('expiry_date', '<=', now()->addDays(90))
-            ->orderBy('expiry_date')
-            ->get();
-
-        // Stock movements in range
-        $movements = \App\Models\StockMovement::with(['inventoryItem', 'performedBy'])
-            ->whereBetween('created_at', [$from, $to])
-            ->latest()
-            ->paginate(20);
-
-        // Top consumed items
-        $topConsumed = \App\Models\StockMovement::where('type', \App\Models\StockMovement::TYPE_OUT)
-            ->whereBetween('created_at', [$from, $to])
-            ->selectRaw('inventory_item_id, SUM(quantity) as total_consumed')
-            ->groupBy('inventory_item_id')
-            ->with('inventoryItem')
-            ->orderByDesc('total_consumed')
-            ->limit(10)
-            ->get();
-
-        return view('admin.reports.inventory', compact(
-            'lowStock', 'expiring', 'movements', 'topConsumed', 'from', 'to'
-        ));
+        return \Inertia\Inertia::render('Admin/Reports/Inventory', [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'lowStock' => $items()->whereColumn('stock_quantity', '<=', 'reorder_threshold')
+                ->orderBy('stock_quantity')->get(),
+            'expiring' => $items()->whereNotNull('expiry_date')
+                ->whereDate('expiry_date', '<=', now()->addDays(90))->orderBy('expiry_date')->get(),
+            'movements' => $movement::with(['inventoryItem', 'performedBy'])
+                ->whereBetween('created_at', [$from, $to])->latest()->paginate(20)->withQueryString(),
+            'topConsumed' => $movement::where('type', $movement::TYPE_OUT)
+                ->whereBetween('created_at', [$from, $to])
+                ->selectRaw('inventory_item_id, SUM(quantity) as total_consumed')
+                ->groupBy('inventory_item_id')->with('inventoryItem')
+                ->orderByDesc('total_consumed')->limit(10)->get(),
+        ]);
     }
 
     /**

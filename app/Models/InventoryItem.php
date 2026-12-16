@@ -34,7 +34,7 @@ class InventoryItem extends Model
         'selling_price'     => 'decimal:2',
         'stock_quantity'    => 'decimal:2',
         'reorder_threshold' => 'decimal:2',
-        'expiry_date'       => 'date',
+        'expiry_date'       => 'date:Y-m-d',
         'is_active'         => 'boolean',
     ];
 
