@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\OnlineBooking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Models\Client;
 use Inertia\Inertia;
 
 class OnlineBookingController extends Controller
@@ -32,6 +33,31 @@ class OnlineBookingController extends Controller
         DB::transaction(function () use ($request, $onlineBooking) {
             $booking = OnlineBooking::lockForUpdate()->findOrFail($onlineBooking->id);
             abort_unless($booking->status === OnlineBooking::STATUS_PENDING, 409, 'Already reviewed.');
+            
+            if (! $booking->client_id) {
+                $client = $booking->email
+                    ? Client::withTrashed()->where('email', $booking->email)->first()
+                    : null;
+
+                $client ??= Client::withTrashed()
+                    ->where('phone', $booking->phone)
+                    ->where('last_name', $booking->last_name)
+                    ->first();
+
+                $client ??= Client::create($booking->only('first_name', 'last_name', 'phone', 'email'));
+
+                if ($client->trashed()) {
+                    $client->restore();
+                }
+
+                $pet = $client->pets()
+                    ->where('name', $booking->pet_name)
+                    ->where('species', $booking->species)
+                    ->first()
+                    ?? $client->pets()->create(['name' => $booking->pet_name, 'species' => $booking->species]);
+
+                $booking->update(['client_id' => $client->id, 'pet_id' => $pet->id]);
+            }
 
             $appointment = Appointment::create([
                 'client_id'         => $booking->client_id,

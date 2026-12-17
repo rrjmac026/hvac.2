@@ -24,6 +24,7 @@ class OnlineBooking extends Model
         'rejection_reason',
         'reviewed_by',
         'reviewed_at',
+        'first_name', 'last_name', 'phone', 'email', 'pet_name', 'species',
     ];
 
     protected $casts = [

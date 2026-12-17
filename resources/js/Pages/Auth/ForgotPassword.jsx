@@ -1,6 +1,6 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import GuestLayout from '../../Layouts/GuestLayout';
-import { Field, Button } from '../../Components/Form';
+import { Intro, Field, Button, link, success } from '../../Components/GuestForm';
 
 export default function ForgotPassword({ status }) {
     const form = useForm({ email: '' });
@@ -11,12 +11,13 @@ export default function ForgotPassword({ status }) {
 
     return (
         <GuestLayout title="Forgot Password">
-            <p className="mb-4 text-sm">Enter your email and we'll send you a password reset link.</p>
-            {status && <p className="mb-4 text-sm text-green-600">{status}</p>}
+            <Intro title="Forgot your password?">Enter your email and we'll send you a reset link.</Intro>
+            {status && <p role="status" className={success}>{status}</p>}
             <form onSubmit={submit}>
                 <Field form={form} name="email" label="Email" type="email" autoFocus />
-                <Button form={form}>Email Password Reset Link</Button>
+                <Button form={form}>Email reset link</Button>
             </form>
+            <p className="mt-4 text-center"><Link href={route('login')} className={link}>Back to log in</Link></p>
         </GuestLayout>
     );
 }

@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import GuestLayout from '../../Layouts/GuestLayout';
-import { Button } from '../../Components/Form';
+import { Intro, Button, link, success } from '../../Components/GuestForm';
 
 export default function VerifyEmail({ status }) {
     const form = useForm({});
@@ -11,12 +11,14 @@ export default function VerifyEmail({ status }) {
 
     return (
         <GuestLayout title="Verify Email">
-            <p className="mb-4 text-sm">Please verify your email using the link we sent you.</p>
-            {status === 'verification-link-sent' && <p className="mb-4 text-sm text-green-600">A new link has been sent.</p>}
-            <form onSubmit={submit} className="flex items-center justify-between">
-                <Button form={form}>Resend Email</Button>
-                <Link href={route('logout')} method="post" as="button" className="text-sm underline">Log Out</Link>
+            <Intro title="Check your email">Please verify your email using the link we sent you.</Intro>
+            {status === 'verification-link-sent' && <p role="status" className={success}>A new link has been sent.</p>}
+            <form onSubmit={submit}>
+                <Button form={form}>Resend email</Button>
             </form>
+            <p className="mt-4 text-center">
+                <Link href={route('logout')} method="post" as="button" className={link}>Log out</Link>
+            </p>
         </GuestLayout>
     );
 }

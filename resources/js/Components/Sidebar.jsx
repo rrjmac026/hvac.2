@@ -31,7 +31,6 @@ const admin = [
         ['admin.reports.inventory', 'chart-pie', 'Inventory Report', 'Stock movements'],
     ]],
     ['Communication', [
-        ['clinic.messages.index', 'comment-medical', 'Messages', 'Client communications'],
         ['clinic.reminders.index', 'bell', 'Reminders', 'SMS & email alerts'],
     ]],
     ['System', [
@@ -53,7 +52,6 @@ const receptionist = [
         ['clinic.invoices.index', 'file-invoice-dollar', 'Invoices', 'Billing history'],
     ]],
     ['Communication', [
-        ['clinic.messages.index', 'comment-medical', 'Messages', 'Chat with clients'],
         ['clinic.reminders.index', 'bell', 'Reminders', 'Upcoming notifications'],
     ]],
     profile,

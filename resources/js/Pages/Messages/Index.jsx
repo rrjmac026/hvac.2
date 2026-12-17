@@ -3,6 +3,8 @@ import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
 import Pagination from '../../Components/Pagination';
 
+const muted = 'text-gray-500 dark:text-gray-400';
+
 export default function Index({ clients, filters }) {
     const [search, setSearch] = useState(filters.search ?? '');
 
@@ -14,25 +16,32 @@ export default function Index({ clients, filters }) {
     return (
         <AuthenticatedLayout>
             <Head title="Messages" />
-            <h2 className="mb-4 text-2xl font-bold text-[#1B4332] dark:text-[#A8E800]">Messages</h2>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Messages</h2>
+            <p className={`mb-6 text-sm ${muted}`}>Conversations with clients</p>
 
             <form onSubmit={submit} className="mb-4 flex gap-2">
-                <input className="rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-                    placeholder="Search client..." value={search} onChange={(e) => setSearch(e.target.value)} />
-                <button className="rounded-md bg-[#2D6A4F] px-4 text-sm text-white">Search</button>
+                <input className="w-full max-w-md rounded-full border-gray-300 px-5 text-sm dark:border-[#24402D] dark:bg-[#11231A] dark:text-white"
+                    placeholder="Search client" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <button className="rounded-full bg-[#2D6A4F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#245740]">Search</button>
             </form>
 
-            <div className="rounded-xl bg-white shadow dark:bg-gray-800 dark:text-gray-200">
+            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-[#24402D] dark:bg-[#11231A]">
                 {clients.data.map((c) => (
                     <Link key={c.id} href={route('clinic.messages.show', c.id)}
-                        className="flex justify-between border-b border-gray-100 p-4 dark:border-gray-700">
-                        <span>{c.first_name} {c.last_name}</span>
+                        className="flex items-center gap-4 border-b border-gray-100 px-5 py-4 text-sm last:border-0 hover:bg-gray-50 dark:border-[#1D3325] dark:hover:bg-white/5">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-50 font-bold uppercase text-[#2D6A4F] dark:bg-[#A8E800]/10 dark:text-[#A8E800]">
+                            {c.first_name?.[0]}{c.last_name?.[0]}
+                        </span>
+                        <span className={`flex-1 text-gray-900 dark:text-white ${c.unread_count > 0 ? 'font-bold' : 'font-medium'}`}>
+                            {c.first_name} {c.last_name}
+                        </span>
                         {c.unread_count > 0 && (
-                            <span className="rounded-full bg-orange-500 px-2 text-xs font-bold text-white">{c.unread_count}</span>
+                            <span className="rounded-full bg-orange-500 px-2.5 py-0.5 text-xs font-bold text-white">{c.unread_count} new</span>
                         )}
+                        <i className={`fas fa-chevron-right ${muted}`} />
                     </Link>
                 ))}
-                {!clients.data.length && <p className="p-8 text-center">No clients found.</p>}
+                {!clients.data.length && <p className={`p-12 text-center ${muted}`}>No clients found.</p>}
             </div>
 
             <Pagination links={clients.links} />

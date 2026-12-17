@@ -1,10 +1,20 @@
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
+import Pagination from '../../Components/Pagination';
 
 const statuses = ['draft', 'issued', 'paid', 'partially_paid', 'cancelled'];
 const peso = (n) => `₱${Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
-const input = 'rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100';
+const input = 'rounded-full border-gray-300 px-5 text-sm dark:border-[#24402D] dark:bg-[#11231A] dark:text-white';
+const muted = 'text-gray-500 dark:text-gray-400';
+
+const badges = {
+    draft: 'bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300',
+    issued: 'bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300',
+    paid: 'bg-green-100 text-green-800 dark:bg-[#A8E800]/15 dark:text-[#C5F24A]',
+    partially_paid: 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300',
+    cancelled: 'bg-red-100 text-red-800 dark:bg-red-400/15 dark:text-red-300',
+};
 
 export default function Index({ invoices, filters }) {
     const [query, setQuery] = useState({ search: filters.search ?? '', status: filters.status ?? '' });
@@ -17,52 +27,55 @@ export default function Index({ invoices, filters }) {
     return (
         <AuthenticatedLayout>
             <Head title="Invoices" />
-            <h2 className="mb-4 text-2xl font-bold text-[#1B4332] dark:text-[#A8E800]">Invoices</h2>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Invoices</h2>
+            <p className={`mb-6 text-sm ${muted}`}>Billing history</p>
 
             <form onSubmit={search} className="mb-4 flex flex-wrap gap-2">
-                <input className={input} placeholder="Invoice no. or client..." value={query.search}
+                <input className={`${input} w-full max-w-md`} placeholder="Search invoice number or client" value={query.search}
                     onChange={(e) => setQuery({ ...query, search: e.target.value })} />
-                <select className={input} value={query.status}
+                <select className={`${input} pr-10 capitalize`} value={query.status}
                     onChange={(e) => setQuery({ ...query, status: e.target.value })}>
-                    <option value="">All Status</option>
+                    <option value="">All statuses</option>
                     {statuses.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
                 </select>
-                <button className="rounded-md bg-[#2D6A4F] px-4 text-sm text-white">Filter</button>
+                <button className="rounded-full bg-[#2D6A4F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#245740]">Filter</button>
             </form>
 
-            <div className="overflow-x-auto rounded-xl bg-white shadow dark:bg-gray-800 dark:text-gray-200">
-                <table className="w-full text-left text-sm">
-                    <thead className="border-b text-xs uppercase text-gray-500">
+            <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white dark:border-[#24402D] dark:bg-[#11231A]">
+                <table className="w-full text-left text-sm text-gray-800 dark:text-gray-100">
+                    <thead className={`border-b border-gray-200 dark:border-[#24402D] ${muted}`}>
                         <tr>
-                            {['Invoice', 'Client', 'Date', 'Total', 'Status', ''].map((h) => <th key={h} className="p-3">{h}</th>)}
+                            <th className="px-5 py-3 font-medium">Invoice</th>
+                            <th className="px-5 py-3 font-medium">Client</th>
+                            <th className="px-5 py-3 font-medium">Date</th>
+                            <th className="px-5 py-3 text-right font-medium">Total</th>
+                            <th className="px-5 py-3 font-medium">Status</th>
+                            <th className="px-5 py-3"><span className="sr-only">Actions</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         {invoices.data.map((inv) => (
-                            <tr key={inv.id} className="border-b border-gray-100 dark:border-gray-700">
-                                <td className="p-3 font-semibold">{inv.invoice_number}</td>
-                                <td className="p-3">{inv.client ? `${inv.client.first_name} ${inv.client.last_name}` : 'Walk-in'}</td>
-                                <td className="p-3">{new Date(inv.issued_at).toLocaleDateString()}</td>
-                                <td className="p-3">{peso(inv.total)}</td>
-                                <td className="p-3 capitalize">{inv.status.replace('_', ' ')}</td>
-                                <td className="p-3 text-right">
-                                    <Link href={route('clinic.invoices.show', inv.id)} className="text-green-700 dark:text-green-400">View</Link>
+                            <tr key={inv.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50 dark:border-[#1D3325] dark:hover:bg-white/5">
+                                <td className="whitespace-nowrap px-5 py-4 font-semibold">{inv.invoice_number}</td>
+                                <td className="px-5 py-4">{inv.client ? `${inv.client.first_name} ${inv.client.last_name}` : 'Walk-in'}</td>
+                                <td className={`px-5 py-4 ${muted}`}>{new Date(inv.issued_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                                <td className="px-5 py-4 text-right font-semibold">{peso(inv.total)}</td>
+                                <td className="px-5 py-4">
+                                    <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold capitalize ${badges[inv.status]}`}>
+                                        {inv.status.replace('_', ' ')}
+                                    </span>
+                                </td>
+                                <td className="px-5 py-4 text-right">
+                                    <Link href={route('clinic.invoices.show', inv.id)} className="font-semibold text-[#2D6A4F] hover:underline dark:text-[#A8E800]">View</Link>
                                 </td>
                             </tr>
                         ))}
-                        {!invoices.data.length && <tr><td colSpan="6" className="p-8 text-center">No invoices found.</td></tr>}
+                        {!invoices.data.length && <tr><td colSpan="6" className={`p-12 text-center ${muted}`}>No invoices found.</td></tr>}
                     </tbody>
                 </table>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-1 text-sm">
-                {invoices.links.map((link, i) => link.url && (
-                    <Link key={i} href={link.url}
-                        className={`rounded border px-3 py-1 ${link.active ? 'bg-[#1B4332] text-white' : 'dark:text-gray-200'}`}>
-                        {link.label.replace('&laquo;', '«').replace('&raquo;', '»')}
-                    </Link>
-                ))}
-            </div>
+            <Pagination links={invoices.links} />
         </AuthenticatedLayout>
     );
 }

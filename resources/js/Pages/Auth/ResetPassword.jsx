@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import GuestLayout from '../../Layouts/GuestLayout';
-import { Field, Button } from '../../Components/Form';
+import { Intro, Field, Button } from '../../Components/GuestForm';
 
 export default function ResetPassword({ token, email }) {
     const form = useForm({ token, email: email ?? '', password: '', password_confirmation: '' });
@@ -11,11 +11,12 @@ export default function ResetPassword({ token, email }) {
 
     return (
         <GuestLayout title="Reset Password">
+            <Intro title="Set a new password" />
             <form onSubmit={submit}>
-                <Field form={form} name="email" label="Email" type="email" />
-                <Field form={form} name="password" label="Password" type="password" autoComplete="new-password" />
-                <Field form={form} name="password_confirmation" label="Confirm Password" type="password" autoComplete="new-password" />
-                <Button form={form}>Reset Password</Button>
+                <Field form={form} name="email" label="Email" type="email" autoComplete="username" />
+                <Field form={form} name="password" label="New password" type="password" autoComplete="new-password" />
+                <Field form={form} name="password_confirmation" label="Confirm password" type="password" autoComplete="new-password" />
+                <Button form={form}>Reset password</Button>
             </form>
         </GuestLayout>
     );

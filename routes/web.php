@@ -23,9 +23,14 @@ use App\Http\Controllers\Vet\MedicalRecordController;
 use App\Http\Controllers\Vet\PrescriptionController;
 use App\Http\Controllers\Vet\VaccinationController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PublicBookingController;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Welcome'));
+
+Route::get('/book', [PublicBookingController::class, 'create'])->name('book.create');
+Route::post('/book', [PublicBookingController::class, 'store'])
+    ->middleware('throttle:5,1')->name('book.store');
 
 // Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])
