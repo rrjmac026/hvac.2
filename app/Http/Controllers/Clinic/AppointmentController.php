@@ -71,6 +71,7 @@ class AppointmentController extends Controller
 
     public function destroy(Appointment $appointment)
     {
+        abort_if(request()->user()->role === 'vet', 403);
         $appointment->delete();
 
         return redirect()->route('clinic.appointments.index')->with('success', 'Appointment removed.');

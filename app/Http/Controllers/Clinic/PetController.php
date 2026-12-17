@@ -50,6 +50,8 @@ class PetController extends Controller
 
     public function destroy(Pet $pet)
     {
+        abort_if(request()->user()->role === 'vet', 403);
+
         $pet->delete();
 
         return redirect()->route('clinic.clients.show', $pet->client_id)->with('success', 'Pet removed.');

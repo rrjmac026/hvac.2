@@ -61,6 +61,7 @@ class ClientController extends Controller
 
     public function destroy(Client $client)
     {
+        abort_if(request()->user()->role === 'vet', 403);
         $client->pets()->delete();
         $client->delete();
 

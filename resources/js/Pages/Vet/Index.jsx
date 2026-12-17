@@ -36,9 +36,12 @@ export default function Index({ records, filters, title, resource }) {
                             <p className="text-xs opacity-60">{r.date}</p>
                         </div>
                         <div className="flex items-center gap-3">
-                            {r.has_file && <a href={route('vet.lab-results.file', r.id)} className="text-green-700 dark:text-green-400">File</a>}
-                            <Link href={route(`${base}.edit`, r.id)} className="text-green-700 dark:text-green-400">Edit</Link>
-                            <button onClick={() => remove(r.id)} className="text-red-600">Remove</button>
+                            {r.can_modify && (
+                                <>
+                                    <Link href={route(`${base}.edit`, r.id)} className="text-green-700 dark:text-green-400">Edit</Link>
+                                    <button onClick={() => remove(r.id)} className="text-red-600">Remove</button>
+                                </>
+                            )}
                         </div>
                     </div>
                 ))}

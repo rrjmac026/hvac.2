@@ -1,6 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
 import Pagination from '../../Components/Pagination';
+
 
 const statuses = ['pending', 'confirmed', 'completed', 'cancelled', 'no_show'];
 const input = 'rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100';
@@ -8,6 +9,7 @@ const input = 'rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-g
 export default function Index({ appointments, filters }) {
     const filter = (key, value) =>
         router.get(route('clinic.appointments.index'), { ...filters, [key]: value }, { preserveState: true });
+    const { role } = usePage().props.auth.user;
 
     const setStatus = (id, status) =>
         router.patch(route('clinic.appointments.status', id), { status }, { preserveScroll: true });
@@ -46,7 +48,9 @@ export default function Index({ appointments, filters }) {
                                 {statuses.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
                             </select>
                             <Link href={route('clinic.appointments.edit', a.id)} className="text-green-700 dark:text-green-400">Edit</Link>
-                            <button onClick={() => remove(a.id)} className="text-red-600">Remove</button>
+                            {role !== 'vet' && (
+                                <button onClick={() => remove(a.id)} className="text-red-600">Remove</button>
+                            )}
                         </div>
                     </div>
                 ))}

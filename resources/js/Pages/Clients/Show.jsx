@@ -21,7 +21,9 @@ export default function Show({ client }) {
                 <div className="mt-3 flex gap-4">
                     <Link href={route('clinic.clients.edit', client.id)} className={link}>Edit</Link>
                     {role !== 'vet' && <Link href={route('clinic.messages.show', client.id)} className={link}>Message</Link>}
-                    <button onClick={() => remove(route('clinic.clients.destroy', client.id))} className="text-red-600">Remove</button>
+                    {role !== 'vet' && (
+                        <button onClick={() => remove(route('clinic.clients.destroy', client.id))} className="text-red-600">Remove</button>
+                    )}
                 </div>
             </div>
 
@@ -37,7 +39,9 @@ export default function Show({ client }) {
                     {pet.allergies && <p className="text-red-600">Allergies: {pet.allergies}</p>}
                     <div className="mt-2 flex gap-4">
                         <Link href={route('clinic.pets.edit', pet.id)} className={link}>Edit</Link>
-                        <button onClick={() => remove(route('clinic.pets.destroy', pet.id))} className="text-red-600">Remove</button>
+                        {role !== 'vet' && (
+                            <button onClick={() => remove(route('clinic.pets.destroy', pet.id))} className="text-red-600">Remove</button>
+                        )}
                     </div>
                 </div>
             ))}

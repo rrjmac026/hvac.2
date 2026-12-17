@@ -34,6 +34,7 @@ abstract class VetRecordController extends Controller
                 'pet'      => $r->pet?->name,
                 'owner'    => $r->pet?->client?->full_name,
                 'has_file' => (bool) $r->file_path,
+                'can_modify' => $this->canModify($r),
             ]);
 
         return Inertia::render('Vet/Index', [
@@ -64,20 +65,27 @@ abstract class VetRecordController extends Controller
 
     public function edit($id)
     {
-        return $this->form($this->model::findOrFail($id));
+        $record = $this->model::findOrFail($id);
+        abort_unless($this->canModify($record), 403);
+
+        return $this->form($record);
     }
 
     public function update(Request $request, $id)
     {
         $record = $this->model::findOrFail($id);
-        $record->update($this->prepare($request, $this->validated($request), $record));
+        abort_unless($this->canModify($record), 403);
+
+        $record->update($this->prepare($request, $this->validated($request, $record), $record));
 
         return $this->done('Record updated.');
     }
 
     public function destroy($id)
     {
-        $this->model::findOrFail($id)->delete();
+        $record = $this->model::findOrFail($id);
+        abort_unless($this->canModify($record), 403);
+        $record->delete();
 
         return $this->done('Record removed.');
     }
@@ -87,22 +95,23 @@ abstract class VetRecordController extends Controller
         return $data;
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, $record = null): array
     {
-        $rules = ['pet_id' => ['required', Rule::exists('pets', 'id')]];
+        $pet = Rule::exists('pets', 'id')->where(fn ($q) => $q
+            ->where(fn ($w) => $w->whereNull('deleted_at')
+                ->orWhere('id', $record?->pet_id)));
 
-        foreach ($this->fields() as $field) {
-            $rules[$field[0]] = $field[3];
-        }
+        $rules = ['pet_id' => ['required', $pet]];
 
         return $request->validate($rules);
     }
 
     private function form($record = null)
     {
-        $pets = Pet::with('client')->orderBy('name')->get()
+        $pets = Pet::withTrashed()
+            ->where(fn ($q) => $q->whereNull('deleted_at')->orWhere('id', $record?->pet_id))
+            ->with('client')->orderBy('name')->get()
             ->map(fn ($p) => [$p->id, "{$p->name} ({$p->client?->full_name})"]);
-
         $fields = collect($this->fields())
             ->map(fn ($f) => [$f[0], $f[1], $f[2], $f[4] ?? null])
             ->prepend(['pet_id', 'Pet', 'select', $pets]);
@@ -129,5 +138,12 @@ abstract class VetRecordController extends Controller
     private function done(string $message)
     {
         return redirect()->route("vet.{$this->resource}.index")->with('success', $message);
+    }
+
+    private function canModify($record): bool
+    {
+        $user = request()->user();
+
+        return $user->role === 'admin' || $record->user_id === $user->id;
     }
 }
