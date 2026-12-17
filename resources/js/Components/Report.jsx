@@ -26,6 +26,28 @@ export function Table({ title, headers, rows }) {
     );
 }
 
+export function BarChart({ title, data, format = (v) => v }) {
+    const max = Math.max(...data.map(([, value]) => Number(value)), 1);
+
+    return (
+        <div className={card}>
+            <h3 className="mb-2 font-bold">{title}</h3>
+            {data.map(([label, value]) => (
+                <div key={label} className="mb-2 text-sm">
+                    <div className="flex justify-between gap-2">
+                        <span>{label}</span>
+                        <span className="font-semibold">{format(value)}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-gray-100 dark:bg-gray-700">
+                        <div className="h-2 rounded-full bg-[#52B788]" style={{ width: `${(Number(value) / max) * 100}%` }} />
+                    </div>
+                </div>
+            ))}
+            {!data.length && <p className="text-sm text-gray-500">No data.</p>}
+        </div>
+    );
+}
+
 export default function Report({ title, routeName, from, to, stats = [], children }) {
     const [range, setRange] = useState({ from, to });
     const submit = (e) => {

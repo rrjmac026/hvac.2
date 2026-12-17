@@ -48,7 +48,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'lowStockCount' => fn () => $user?->isAdmin()
                 ? \App\Models\InventoryItem::where('is_active', true)
-                    ->whereColumn('stock_quantity', '<=', 'reorder_threshold')->count()
+                    ->where('type', '!=', 'service')
+                    ->whereColumn('stock_quantity', '<=', 'reorder_threshold')
+                    ->count()
                 : 0,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

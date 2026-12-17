@@ -19,6 +19,11 @@ class AdminSupplierController extends Controller
             ->orderBy('name')->paginate(15)->withQueryString();
 
         return \Inertia\Inertia::render('Admin/Suppliers/Index', [
+            'stats' => [
+                ['Total suppliers', Supplier::count()],
+                ['Active', Supplier::where('is_active', true)->count()],
+                ['Inactive', Supplier::where('is_active', false)->count()],
+            ],
             'suppliers' => $suppliers, 'filters' => $request->only('search', 'status'),
         ]);
     }
@@ -50,7 +55,7 @@ class AdminSupplierController extends Controller
     {
         $supplier->load(['inventoryItems', 'purchaseOrders' => fn ($q) => $q->latest()->limit(10)]);
 
-        return view('admin.suppliers.show', compact('supplier'));
+        return \Inertia\Inertia::render('Admin/Suppliers/Show', ['supplier' => $supplier]);
     }
 
    public function edit(Supplier $supplier)

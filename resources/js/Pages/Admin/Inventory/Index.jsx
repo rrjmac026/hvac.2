@@ -14,6 +14,11 @@ const columns = [
     )],
 ];
 
+const extra = [
+    ['type', 'All Types', [['medication', 'Medication'], ['supply', 'Supply'], ['service', 'Service']]],
+    ['low_stock', 'All Stock', [['1', 'Low stock only']]],
+];
+
 export default function Index({ items, filters }) {
     return <ResourceIndex title="Inventory" resource="inventory" rows={items} filters={filters} columns={columns} />;
 }

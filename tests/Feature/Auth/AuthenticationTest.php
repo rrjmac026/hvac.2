@@ -8,8 +8,20 @@ test('login screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
-test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+test('admins are redirected to the admin dashboard after login', function () {
+    $user = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+    $response = $this->post('/login', [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticated();
+    $response->assertRedirect(route('admin.dashboard', absolute: false));
+});
+
+test('non-admin staff are redirected to the dashboard after login', function () {
+    $user = User::factory()->create(['role' => User::ROLE_VET]);
 
     $response = $this->post('/login', [
         'email' => $user->email,

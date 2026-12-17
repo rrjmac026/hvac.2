@@ -18,10 +18,14 @@ class AdminInventoryController extends Controller
                 ->where('name', 'like', "%{$s}%")
                 ->orWhere('sku', 'like', "%{$s}%")))
             ->when($request->status, fn ($q, $s) => $q->where('is_active', $s === 'active'))
+            ->when($request->type, fn ($q, $t) => $q->where('type', $t))
+            ->when($request->low_stock, fn ($q) => $q
+                ->where('type', '!=', InventoryItem::TYPE_SERVICE)
+                ->whereColumn('stock_quantity', '<=', 'reorder_threshold'))
             ->orderBy('name')->paginate(20)->withQueryString();
 
         return \Inertia\Inertia::render('Admin/Inventory/Index', [
-            'items' => $items, 'filters' => $request->only('search', 'status'),
+            'items' => $items, 'filters' => $request->only('search', 'status', 'type', 'low_stock'),
         ]);
     }
 

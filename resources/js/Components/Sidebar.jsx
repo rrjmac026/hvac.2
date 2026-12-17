@@ -4,6 +4,18 @@ const profile = ['Account', [['profile.edit', 'circle-user', 'My Profile', 'Acco
 
 const admin = [
     ['Overview', [['admin.dashboard', 'gauge-high', 'Dashboard', 'System overview']]],
+    ['Clinic', [
+        ['clinic.appointments.index', 'calendar-check', 'Appointments', 'Schedule & walk-ins'],
+        ['clinic.online-bookings.index', 'calendar-plus', 'Online Bookings', 'Pending approvals'],
+        ['clinic.clients.index', 'paw', 'Clients & Pets', 'Owner & pet records'],
+    ]],
+    ['Medical', [
+        ['vet.medical-records.index', 'notes-medical', 'Medical Records', 'Visit notes & history'],
+        ['vet.diagnoses.index', 'stethoscope', 'Diagnoses', 'Conditions & treatment'],
+        ['vet.prescriptions.index', 'pills', 'Prescriptions', 'Medications & dosages'],
+        ['vet.vaccinations.index', 'syringe', 'Vaccinations', 'Vaccine tracking'],
+        ['vet.lab-results.index', 'flask', 'Lab Results', 'Test results & files'],
+    ]],
     ['Billing', [
         ['pos.index', 'cash-register', 'Point of Sale', 'Checkout & payments'],
         ['clinic.invoices.index', 'file-invoice-dollar', 'Invoices', 'Billing records'],
@@ -80,7 +92,8 @@ export default function Sidebar({ open, onClose }) {
                     {(menus[auth.user.role] ?? admin).map(([section, links]) => (
                         <div key={section}>
                             <div className="nav-section-label">{section}</div>
-                            {links.map(([name, icon, label, sub]) => (
+                            {links.filter(([name]) => !(auth.user.role === 'assistant' && name === 'pos.index'))
+                                .map(([name, icon, label, sub]) => (
                                 <a key={name} href={route(name)}
                                     className={`nav-link ${route().current(name.replace('.index', '.*')) ? 'active' : ''}`}>
                                     <div className="nav-link-icon"><i className={`fas fa-${icon}`} /></div>

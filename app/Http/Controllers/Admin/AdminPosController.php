@@ -23,16 +23,14 @@ class AdminPosController extends Controller
      */
     public function index()
     {
-        $items = InventoryItem::query()
-            ->where('is_active', true)
+        $items = InventoryItem::where('is_active', true)
             ->orderBy('type')
             ->orderBy('name')
-            ->get()
-            ->groupBy('type'); // groups into 'medication', 'supply', 'service'
+            ->get();
 
         $clients = Client::orderBy('last_name')->get(['id', 'first_name', 'last_name']);
 
-        return view('pos.index', compact('items', 'clients'));
+        return \Inertia\Inertia::render('Pos/Index', compact('items', 'clients'));
     }
 
     /**
@@ -100,9 +98,9 @@ class AdminPosController extends Controller
      */
     public function receipt(Invoice $invoice)
     {
-        $invoice->load(['client', 'items.inventoryItem', 'payments', 'appointment.pet']);
+        $invoice->load(['client', 'items', 'payments']);
 
-        return view('pos.receipt', compact('invoice'));
+        return \Inertia\Inertia::render('Pos/Receipt', compact('invoice'));
     }
 
     /**

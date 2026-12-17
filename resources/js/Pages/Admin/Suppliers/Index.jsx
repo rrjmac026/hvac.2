@@ -8,6 +8,6 @@ const columns = [
     ['Items', (s) => String(s.inventory_items_count)],
 ];
 
-export default function Index({ suppliers, filters }) {
+export default function Index({ suppliers, filters, stats }) {
     return <ResourceIndex title="Suppliers" resource="suppliers" rows={suppliers} filters={filters} columns={columns} />;
 }

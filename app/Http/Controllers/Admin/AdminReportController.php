@@ -4,11 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
-use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Payment;
-use App\Models\Pet;
 use Illuminate\Http\Request;
 
 class AdminReportController extends Controller
@@ -89,7 +87,8 @@ class AdminReportController extends Controller
         return \Inertia\Inertia::render('Admin/Reports/Inventory', [
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
-            'lowStock' => $items()->whereColumn('stock_quantity', '<=', 'reorder_threshold')
+            'lowStock' => $items()->where('type', '!=', 'service')
+                ->whereColumn('stock_quantity', '<=', 'reorder_threshold')
                 ->orderBy('stock_quantity')->get(),
             'expiring' => $items()->whereNotNull('expiry_date')
                 ->whereDate('expiry_date', '<=', now()->addDays(90))->orderBy('expiry_date')->get(),
@@ -101,35 +100,5 @@ class AdminReportController extends Controller
                 ->groupBy('inventory_item_id')->with('inventoryItem')
                 ->orderByDesc('total_consumed')->limit(10)->get(),
         ]);
-    }
-
-    /**
-     * Client & pet statistics.
-     */
-    public function clients(Request $request)
-    {
-        $from = $request->date('from') ?? now()->startOfMonth();
-        $to   = $request->date('to')   ?? now()->endOfMonth();
-
-        $newClients = Client::whereBetween('created_at', [$from, $to])->count();
-        $newPets    = Pet::whereBetween('created_at', [$from, $to])->count();
-
-        $petsBySpecies = Pet::selectRaw('species, COUNT(*) as count')
-            ->groupBy('species')
-            ->orderByDesc('count')
-            ->get();
-
-        // Clients with most visits
-        $topClients = Client::withCount(['appointments' => fn ($q) =>
-                $q->whereBetween('scheduled_at', [$from, $to])
-                  ->where('status', Appointment::STATUS_COMPLETED)
-            ])
-            ->orderByDesc('appointments_count')
-            ->limit(10)
-            ->get();
-
-        return view('admin.reports.clients', compact(
-            'newClients', 'newPets', 'petsBySpecies', 'topClients', 'from', 'to'
-        ));
     }
 }

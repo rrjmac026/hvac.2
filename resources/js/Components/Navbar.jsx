@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 
 export default function Navbar({ onToggleSidebar, dark, onToggleDark }) {
     const { user } = usePage().props.auth;
@@ -15,14 +15,9 @@ export default function Navbar({ onToggleSidebar, dark, onToggleDark }) {
     }, []);
 
     const logout = () => {
-        if (!confirm('Are you sure you want to sign out?')) return;
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = route('logout');
-        const token = document.querySelector('meta[name="csrf-token"]').content;
-        form.innerHTML = `<input type="hidden" name="_token" value="${token}">`;
-        document.body.appendChild(form);
-        form.submit();
+        if (confirm('Are you sure you want to sign out?')) {
+            router.post(route('logout'));
+        }
     };
 
     return (

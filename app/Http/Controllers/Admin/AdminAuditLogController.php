@@ -32,11 +32,4 @@ class AdminAuditLogController extends Controller
             'filters' => $request->only('user_id', 'action', 'from', 'to'),
         ]);
     }
-
-    public function show(AuditLog $auditLog)
-    {
-        $auditLog->load('user');
-
-        return view('admin.audit-logs.show', compact('auditLog'));
-    }
 }

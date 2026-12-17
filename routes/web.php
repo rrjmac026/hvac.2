@@ -1,53 +1,46 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\Admin\AdminPosController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AdminAuditLogController;
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminInventoryController;
-use App\Http\Controllers\Admin\AdminSupplierController;
+use App\Http\Controllers\Admin\AdminPosController;
 use App\Http\Controllers\Admin\AdminPurchaseOrderController;
 use App\Http\Controllers\Admin\AdminReportController;
-use App\Http\Controllers\Admin\AdminAuditLogController;
-use App\Http\Controllers\Vet\MedicalRecordController;
+use App\Http\Controllers\Admin\AdminSupplierController;
+use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Clinic\AppointmentController;
+use App\Http\Controllers\Clinic\ClientController;
+use App\Http\Controllers\Clinic\InvoiceController;
+use App\Http\Controllers\Clinic\MessageController;
+use App\Http\Controllers\Clinic\OnlineBookingController;
+use App\Http\Controllers\Clinic\PetController;
+use App\Http\Controllers\Clinic\ReminderController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Vet\DiagnosisController;
-use App\Http\Controllers\Vet\PrescriptionController;
 use App\Http\Controllers\Vet\LabResultController;
+use App\Http\Controllers\Vet\MedicalRecordController;
+use App\Http\Controllers\Vet\PrescriptionController;
 use App\Http\Controllers\Vet\VaccinationController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', fn () => Inertia::render('Welcome'));
 
-/*
-|--------------------------------------------------------------------------
-| Dashboard — all authenticated staff
-|--------------------------------------------------------------------------
-*/
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+// Dashboard
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])->name('dashboard');
 
-/*
-|--------------------------------------------------------------------------
-| Profile — all authenticated staff
-|--------------------------------------------------------------------------
-*/
+// Profile
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-/*
-|--------------------------------------------------------------------------
-| POS — admin and receptionist only
-|--------------------------------------------------------------------------
-*/
+// POS
 Route::middleware(['auth', 'role:admin,receptionist'])
-    ->prefix('pos')
-    ->name('pos.')
-    ->group(function () {
+    ->prefix('pos')->name('pos.')->group(function () {
         Route::get('/', [AdminPosController::class, 'index'])->name('index');
         Route::get('/items/search', [AdminPosController::class, 'searchItems'])->name('items.search');
         Route::post('/checkout', [AdminPosController::class, 'checkout'])->name('checkout');
@@ -56,86 +49,61 @@ Route::middleware(['auth', 'role:admin,receptionist'])
         Route::get('/summary', [AdminPosController::class, 'summary'])->name('summary');
     });
 
-/*
-|--------------------------------------------------------------------------
-| Admin — admin only
-|--------------------------------------------------------------------------
-*/
+// Admin
 Route::middleware(['auth', 'role:admin'])
-    ->prefix('admin')
-    ->name('admin.')
-    ->group(function () {
+    ->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-        Route::get('/', [\App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::resource('users', AdminUserController::class);
 
-        // User management
-        Route::resource('users', AdminUserController::class)->except('show');
-
-        // Inventory & suppliers
         Route::resource('inventory', AdminInventoryController::class);
         Route::post('inventory/{inventory}/adjust', [AdminInventoryController::class, 'adjust'])->name('inventory.adjust');
-        Route::resource('suppliers', AdminSupplierController::class)->except('show');
+        Route::resource('suppliers', AdminSupplierController::class);
         Route::resource('purchase-orders', AdminPurchaseOrderController::class);
         Route::post('purchase-orders/{purchaseOrder}/receive', [AdminPurchaseOrderController::class, 'receive'])->name('purchase-orders.receive');
 
-        // Reports
         Route::prefix('reports')->name('reports.')->group(function () {
             Route::get('/financial', [AdminReportController::class, 'financial'])->name('financial');
             Route::get('/appointments', [AdminReportController::class, 'appointments'])->name('appointments');
             Route::get('/inventory', [AdminReportController::class, 'inventory'])->name('inventory');
         });
 
-        // Audit logs
         Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit-logs.index');
     });
 
-/*
-|--------------------------------------------------------------------------
-| Vet — vet and admin
-|--------------------------------------------------------------------------
-*/
+// Vet records
 Route::middleware(['auth', 'role:admin,vet'])
-    ->prefix('vet')
-    ->name('vet.')
-    ->group(function () {
-        Route::resource('medical-records', \App\Http\Controllers\Vet\MedicalRecordController::class);
-        Route::resource('diagnoses', \App\Http\Controllers\Vet\DiagnosisController::class);
-        Route::resource('prescriptions', \App\Http\Controllers\Vet\PrescriptionController::class);
-        Route::resource('lab-results', \App\Http\Controllers\Vet\LabResultController::class);
-        Route::resource('vaccinations', \App\Http\Controllers\Vet\VaccinationController::class);
+    ->prefix('vet')->name('vet.')->group(function () {
+        Route::resource('medical-records', MedicalRecordController::class);
+        Route::resource('diagnoses', DiagnosisController::class);
+        Route::resource('prescriptions', PrescriptionController::class);
+        Route::get('lab-results/{id}/file', [LabResultController::class, 'download'])->name('lab-results.file');
+        Route::resource('lab-results', LabResultController::class);
+        Route::resource('vaccinations', VaccinationController::class);
     });
 
-/*
-|--------------------------------------------------------------------------
-| Receptionist — admin, receptionist, and assistant
-|--------------------------------------------------------------------------
-*/
+// Clients, pets and appointments (including vets)
+Route::middleware(['auth', 'role:admin,receptionist,assistant,vet'])
+    ->prefix('clinic')->name('clinic.')->group(function () {
+        Route::resource('clients', ClientController::class);
+        Route::resource('clients.pets', PetController::class)->shallow();
+        Route::resource('appointments', AppointmentController::class);
+        Route::patch('appointments/{appointment}/status', [AppointmentController::class, 'updateStatus'])->name('appointments.status');
+    });
+
+// Front desk only
 Route::middleware(['auth', 'role:admin,receptionist,assistant'])
-    ->prefix('clinic')
-    ->name('clinic.')
-    ->group(function () {
-        // Clients & pets
-        Route::resource('clients', \App\Http\Controllers\Clinic\ClientController::class);
-        Route::resource('clients.pets', \App\Http\Controllers\Clinic\PetController::class)->shallow();
+    ->prefix('clinic')->name('clinic.')->group(function () {
+        Route::resource('online-bookings', OnlineBookingController::class)->only(['index', 'show']);
+        Route::patch('online-bookings/{onlineBooking}/approve', [OnlineBookingController::class, 'approve'])->name('online-bookings.approve');
+        Route::patch('online-bookings/{onlineBooking}/reject', [OnlineBookingController::class, 'reject'])->name('online-bookings.reject');
 
-        // Appointments
-        Route::resource('appointments', \App\Http\Controllers\Clinic\AppointmentController::class);
-        Route::patch('appointments/{appointment}/status', [\App\Http\Controllers\Clinic\AppointmentController::class, 'updateStatus'])->name('appointments.status');
+        Route::resource('invoices', InvoiceController::class)->only(['index', 'show']);
+        Route::resource('reminders', ReminderController::class)->only(['index', 'store', 'destroy']);
 
-        // Online booking approvals
-        Route::resource('online-bookings', \App\Http\Controllers\Clinic\OnlineBookingController::class)->only(['index', 'show']);
-        Route::patch('online-bookings/{onlineBooking}/approve', [\App\Http\Controllers\Clinic\OnlineBookingController::class, 'approve'])->name('online-bookings.approve');
-        Route::patch('online-bookings/{onlineBooking}/reject', [\App\Http\Controllers\Clinic\OnlineBookingController::class, 'reject'])->name('online-bookings.reject');
-
-        // Invoices
-        Route::resource('invoices', \App\Http\Controllers\Clinic\InvoiceController::class)->only(['index', 'show']);
-
-        // Reminders
-        Route::resource('reminders', \App\Http\Controllers\Clinic\ReminderController::class)->only(['index', 'store', 'destroy']);
-
-        // Messages / communication hub
-        Route::get('messages', [\App\Http\Controllers\Clinic\MessageController::class, 'index'])->name('messages.index');
-        Route::get('messages/{client}', [\App\Http\Controllers\Clinic\MessageController::class, 'show'])->name('messages.show');
-        Route::post('messages/{client}', [\App\Http\Controllers\Clinic\MessageController::class, 'send'])->name('messages.send');
+        Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
+        Route::get('messages/{client}', [MessageController::class, 'show'])->name('messages.show');
+        Route::post('messages/{client}', [MessageController::class, 'send'])->name('messages.send');
     });
+
 require __DIR__ . '/auth.php';

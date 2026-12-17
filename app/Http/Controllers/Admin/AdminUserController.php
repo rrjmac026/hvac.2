@@ -19,10 +19,16 @@ class AdminUserController extends Controller
                 ->orWhere('last_name', 'like', "%{$s}%")
                 ->orWhere('email', 'like', "%{$s}%")))
             ->when($request->status, fn ($q, $s) => $q->where('is_active', $s === 'active'))
+            ->when($request->role, fn ($q, $r) => $q->where('role', $r))
             ->orderBy('last_name')->paginate(15)->withQueryString();
 
         return \Inertia\Inertia::render('Admin/Users/Index', [
-            'users' => $users, 'filters' => $request->only('search', 'status'),
+            'stats' => [
+                ['Total staff', User::count()],
+                ['Active', User::where('is_active', true)->count()],
+                ['Inactive', User::where('is_active', false)->count()],
+            ],
+            'users' => $users, 'filters' => $request->only('search', 'status', 'role'),
         ]);
     }
 
@@ -63,9 +69,9 @@ class AdminUserController extends Controller
 
     public function show(User $user)
     {
-        $user->load(['appointments', 'medicalRecords', 'prescriptions']);
-
-        return view('admin.users.show', compact('user'));
+        return \Inertia\Inertia::render('Admin/Users/Show', [
+            'user' => $user->loadCount(['appointments', 'medicalRecords', 'prescriptions']),
+        ]);
     }
 
     public function edit(User $user)

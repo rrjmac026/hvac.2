@@ -1,4 +1,4 @@
-import Report, { Table, peso } from '../../../Components/Report';
+import Report, { Table, BarChart, peso } from '../../../Components/Report';
 
 export default function Financial({ from, to, summary, byPaymentMethod, dailyRevenue, topItems }) {
     const stats = [
@@ -17,6 +17,10 @@ export default function Financial({ from, to, summary, byPaymentMethod, dailyRev
                 rows={byPaymentMethod.map((p) => [p.payment_method, p.count, peso(p.total)])} />
             <Table title="Top Selling Items" headers={['Item', 'Qty', 'Sales']}
                 rows={topItems.map((t) => [t.description, t.total_qty, peso(t.total_sales)])} />
+            <BarChart title="Revenue Trend" format={peso}
+                data={dailyRevenue.map((d) => [d.date, d.revenue])} />
+            <BarChart title="Collections by Method" format={peso}
+                data={byPaymentMethod.map((p) => [p.payment_method, p.total])} />
         </Report>
     );
 }

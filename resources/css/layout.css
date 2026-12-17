@@ -623,4 +623,8 @@
     html:not(.dark) body {
         background-color: #F5F8F0 !important;
     }
+    @media print {
+        .nav-fixed-shell, .nav-spacer, .sidebar-shell, .sidebar-backdrop, .no-print { display: none !important; }
+        .min-h-screen > div { padding-left: 0 !important; }
+    }
 

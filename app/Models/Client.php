@@ -41,4 +41,9 @@ class Client extends Model
     {
         return "{$this->first_name} {$this->last_name}";
     }
+    
+    public function messages()
+    {
+        return $this->hasMany(Message::class);
+    }
 }

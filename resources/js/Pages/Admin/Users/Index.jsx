@@ -7,6 +7,6 @@ const columns = [
     ['Phone', (u) => u.phone],
 ];
 
-export default function Index({ users, filters }) {
+export default function Index({ users, filters, stats }) {
     return <ResourceIndex title="Staff Accounts" resource="users" rows={users} filters={filters} columns={columns} />;
 }
