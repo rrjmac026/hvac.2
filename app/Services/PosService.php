@@ -19,8 +19,23 @@ class PosService
      */
     public function processCheckout(array $data): array
     {
+        // 0. Resolve prices: inventory lines always use the database selling price
+        $lines = collect($data['items'])->map(function ($line) {
+            if (! empty($line['inventory_item_id'])) {
+                $item = InventoryItem::find($line['inventory_item_id']);
+
+                if (! $item || ! $item->is_active) {
+                    throw new \Exception('An item in the cart is no longer available.');
+                }
+
+                $line['unit_price'] = (float) $item->selling_price;
+            }
+
+            return $line;
+        })->all();
+
         // 1. Calculate totals
-        $subtotal = collect($data['items'])->sum(
+        $subtotal = collect($lines)->sum(
             fn ($item) => $item['quantity'] * $item['unit_price']
         );
 
@@ -45,7 +60,7 @@ class PosService
         ]);
 
         // 3. Create Invoice Items + deduct stock
-        foreach ($data['items'] as $line) {
+        foreach ($lines as $line) {
             $lineSubtotal = $line['quantity'] * $line['unit_price'];
 
             InvoiceItem::create([
@@ -105,24 +120,27 @@ class PosService
 
             $item = InventoryItem::lockForUpdate()->find($lineItem->inventory_item_id);
 
-            if ($item) {
-                $before = $item->stock_quantity;
-                $after  = $before + $lineItem->quantity;
-
-                $item->update(['stock_quantity' => $after]);
-
-                StockMovement::create([
-                    'inventory_item_id' => $item->id,
-                    'user_id'           => auth()->id(),
-                    'type'              => StockMovement::TYPE_IN,
-                    'quantity'          => $lineItem->quantity,
-                    'quantity_before'   => $before,
-                    'quantity_after'    => $after,
-                    'reference_type'    => Invoice::class,
-                    'reference_id'      => $invoice->id,
-                    'notes'             => "Void: {$reason}",
-                ]);
+            // Services never had stock deducted, so there is nothing to restore
+            if (! $item || $item->type === InventoryItem::TYPE_SERVICE) {
+                continue;
             }
+
+            $before = $item->stock_quantity;
+            $after  = $before + $lineItem->quantity;
+
+            $item->update(['stock_quantity' => $after]);
+
+            StockMovement::create([
+                'inventory_item_id' => $item->id,
+                'user_id'           => auth()->id(),
+                'type'              => StockMovement::TYPE_IN,
+                'quantity'          => $lineItem->quantity,
+                'quantity_before'   => $before,
+                'quantity_after'    => $after,
+                'reference_type'    => Invoice::class,
+                'reference_id'      => $invoice->id,
+                'notes'             => "Void: {$reason}",
+            ]);
         }
 
         $invoice->update([
